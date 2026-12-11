@@ -206,6 +206,7 @@ const categories = {
     "Paneer Handi",
     "Nargis Kofta",
     "Shahi Korma",
+    "Mushroom Do Pyaza",
     "Mutter Mushroom",
     "Choliya Mushroom",
     "Palak Chaap",
@@ -234,6 +235,7 @@ const categories = {
     "Bhindi Do Pyaza",
     "Aloo Gobi",
     "Methi Malai Mutter",
+    "Sangri",
     "Yellow Dal",
     "Kadhi Pakoda",
     "Besan Gatte",
@@ -276,6 +278,7 @@ const categories = {
     "Butter Naan",
     "Lacha Parantha",
     "Garlic Naan",
+    "Stuffed Kulcha",
   ],
 };
 

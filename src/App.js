@@ -38,46 +38,82 @@ function App() {
       };
     });
   };
+  /* ---------- AutoSELECT ---------- */
+  const autoSelectMenu = (type) => {
+  const newSelection = {};
 
+  Object.keys(categories).forEach((cat) => {
+    if (cat === "Breakfast" && !showBreakfast) return;
+
+    const items = formatItems(categories[cat]);
+
+    newSelection[cat] = items
+      .filter((item) => {
+        if (type === "all") return true;
+        if (type === "veg") return item.type === "veg";
+        if (type === "nonveg") return item.type === "non-veg";
+        return false;
+      })
+      .map((item) => item.name);
+  });
+
+  setSelected(newSelection);
+};
   /* ---------- PDF ---------- */
 const generatePDF = async () => {
   const input = document.getElementById("menu-preview");
 
-const canvas = await html2canvas(input, {
-  scale: 2,
-  useCORS: true,   // ✅ IMPORTANT
-});
+  // 👇 TEMP FIX FOR MOBILE SIZE
+  input.style.width = "800px";   // fixed width for consistent rendering
+  input.style.transform = "scale(1)";
+  input.style.transformOrigin = "top left";
 
-  const imgData = canvas.toDataURL("image/png");
+  const canvas = await html2canvas(input, {
+    scale: 2,
+    useCORS: true,
+    scrollY: -window.scrollY,
+  });
+
+  const imgData = canvas.toDataURL("image/jpeg", 0.9);
 
   const pdf = new jsPDF("p", "mm", "a4");
 
-  const pageWidth = pdf.internal.pageSize.getWidth() - 20;
-  const pageHeight = pdf.internal.pageSize.getHeight() - 20;
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+
+  const margin = 10;
+
+  const usableWidth = pageWidth - margin * 2;
+  const usableHeight = pageHeight - margin * 2;
 
   const imgProps = pdf.getImageProperties(imgData);
 
-  let imgWidth = pageWidth;
+  let imgWidth = usableWidth;
   let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
 
-  // 🔥 SCALE DOWN if height exceeds page
-  if (imgHeight > pageHeight) {
-    const scaleFactor = pageHeight / imgHeight;
-    imgHeight = pageHeight;
-    imgWidth = imgWidth * scaleFactor;
+  // 🔥 FORCE FIT INTO ONE PAGE (MAIN FIX)
+  if (imgHeight > usableHeight) {
+    const scale = usableHeight / imgHeight;
+    imgHeight = usableHeight;
+    imgWidth = imgWidth * scale;
   }
 
-  const x = (pdf.internal.pageSize.getWidth() - imgWidth) / 2;
+  const x = (pageWidth - imgWidth) / 2;
 
-  pdf.addImage(imgData, "PNG", x, 10, imgWidth, imgHeight);
+  pdf.addImage(imgData, "JPEG", x, margin, imgWidth, imgHeight);
 
-  // ✅ Dynamic filename
-  const date = event.date || "NoDate";
-  const venue = event.venue || "NoVenue";
+  // ✅ Clean filename
+  const date = event.date || "Menu";
+  const venue = event.venue || "Event";
 
-  const fileName = `${date}-${venue}.pdf`.replace(/\s+/g, "_");
+  const fileName = `${date}-${venue}`
+    .replace(/\s+/g, "_")
+    .replace(/[^\w\-]/g, "");
 
-  pdf.save(fileName);
+  pdf.save(fileName + ".pdf");
+
+  // 👇 RESET STYLE AFTER PDF
+  input.style.width = "auto";
 };
   return (
     <div style={mainContainer}>
@@ -118,20 +154,33 @@ const canvas = await html2canvas(input, {
       </div>
 
       {/* BUTTONS */}
-      <div style={{ textAlign: "center", marginBottom: 25 }}>
-        <button style={btnStyle} onClick={generatePDF}>
-          Download PDF 📄
-        </button>
+<div style={{ textAlign: "center", marginBottom: 25 }}>
+  <button style={btnStyle} onClick={() => autoSelectMenu("all")}>
+    Auto Select All 🍽️
+  </button>
 
-        <button style={btnStyle} onClick={() => window.print()}>
-          Print 🖨️
-        </button>
+  <button style={btnStyle} onClick={() => autoSelectMenu("veg")}>
+    Veg Only 🟢
+  </button>
 
-        <button style={clearBtn} onClick={() => setSelected({})}>
-          Clear ❌
-        </button>
-      </div>
+  <button style={btnStyle} onClick={() => autoSelectMenu("nonveg")}>
+    Non-Veg Only 🔴
+  </button>
 
+  <br />
+
+  <button style={btnStyle} onClick={generatePDF}>
+    Download PDF 📄
+  </button>
+
+  <button style={btnStyle} onClick={() => window.print()}>
+    Print 🖨️
+  </button>
+
+  <button style={clearBtn} onClick={() => setSelected({})}>
+    Clear ❌
+  </button>
+</div>
       {/* MENU SELECTION */}
       <div style={gridStyle}>
         {Object.keys(categories).map((cat) => {
@@ -211,6 +260,7 @@ const canvas = await html2canvas(input, {
             </div>
           ))}
         </div>
+        
 
         {/* FOOTER */}
         <hr style={divider} />
@@ -304,8 +354,8 @@ const itemStyle = {
 const previewStyle = {
   background: "#fffdf7",
   marginTop: 40,
-  padding: 40,
-  maxWidth: 850,
+  padding: 20,
+  maxWidth: 900,
   marginLeft: "auto",
   marginRight: "auto",
   borderRadius: 12,
@@ -334,7 +384,8 @@ const eventStyle = {
 
 const menuGrid = {
   columnCount: 2,
-  columnGap: "40px",
+  columnGap: "20px",
+  fontSize: 13,
 };
 const catStyle = {
   color: "#b8962e",
